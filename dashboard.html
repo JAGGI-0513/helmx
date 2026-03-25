@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helmet Monitoring Dashboard</title>
+    <meta name="description" content="Professional Real-Time AI Smart Safety Helmet Dashboard">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+    <!-- Leaflet Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Firebase SDK (v9 Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="neon-dashboard.css">
+    <style>
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+        .view-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .placeholder-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 60vh;
+            color: var(--text-muted);
+            text-align: center;
+        }
+        .placeholder-content i {
+            font-size: 4rem;
+            color: var(--color-cyan);
+            margin-bottom: 1.5rem;
+            opacity: 0.5;
+        }
+        .placeholder-content h2 {
+            font-size: 2rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Animated Background Particles -->
+    <div class="bg-particles" id="bg-particles"></div>
+
+    <div class="dashboard-layout">
+        
+        <!-- ═══════════════ SIDEBAR NAVIGATION ═══════════════ -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-hard-hat"></i>
+                <span>SmartSafe</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-link active" onclick="switchView('view-dashboard', this)">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Live Dashboard</span>
+                </a>
+                <a href="#" class="nav-link" onclick="switchView('view-operators', this)">
+                    <i class="fas fa-users-viewfinder"></i>
+                    <span>Operators</span>
+                </a>
+                <a href="#" class="nav-link" onclick="switchView('view-geofencing', this)">
+                    <i class="fas fa-map-location-dot"></i>
+                    <span>Geofencing</span>
+                </a>
+                <a href="#" class="nav-link" onclick="switchView('view-history', this)">
+                    <i class="fas fa-clock-rotate-left"></i>
+                    <span>History Logs</span>
+                </a>
+                <a href="#" class="nav-link" onclick="switchView('view-settings', this)">
+                    <i class="fas fa-sliders"></i>
+                    <span>Settings</span>
+                </a>
+                
+                <a href="index.html" class="logout-link">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Secure Logout</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+        <main class="main-content">
+            <div class="dashboard">
+
+                <!-- 1. LIVE DASHBOARD VIEW -->
+                <div id="view-dashboard" class="view-section active">
+                    <!-- HEADER -->
+                    <header class="header glass-panel" id="header" style="border-radius: 20px; margin-bottom: 2rem;">
+                        <div class="header-left">
+                            <div class="header-logo">
+                                <div>
+                                    <h1>Helmet Monitoring Dashboard</h1>
+                                    <p class="header-subtitle text-cyan">
+                                        <span class="subtitle-dot" style="background:var(--color-cyan)"></span>
+                                        AI-Driven Real-Time Protection System
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="header-right">
+                            <div class="live-badge" title="Firebase/Socket Status">
+                                <span class="live-dot"></span>
+                                <span id="system-status-text">ONLINE</span>
+                            </div>
+                            <div class="worker-badge glass-panel-inner">
+                                <i class="fas fa-user-shield text-cyan"></i>
+                                <div>
+                                    <span class="worker-name">John Doe</span>
+                                    <span class="worker-role">Unit Alpha-7</span>
+                                </div>
+                            </div>
+                            <div class="time-badge glass-panel-inner" id="clock">
+                                <i class="fas fa-clock text-purple"></i>
+                                <span id="current-time">--:--:--</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    <!-- STATUS CARDS -->
+                    <section class="status-cards" id="status-cards" style="margin-bottom: 2rem;">
+                        <div class="status-card glass-panel status-safe" id="card-helmet">
+                            <div class="card-icon-wrap safe">
+                                <i class="fas fa-hard-hat"></i>
+                            </div>
+                            <div class="card-body">
+                                <span class="card-label">Helmet Status</span>
+                                <span class="card-value" id="status-helmet">Safe</span>
+                            </div>
+                            <div class="card-indicator safe"></div>
+                        </div>
+
+                        <div class="status-card glass-panel status-safe" id="card-fatigue">
+                            <div class="card-icon-wrap safe">
+                                <i class="fas fa-eye"></i>
+                            </div>
+                            <div class="card-body">
+                                <span class="card-label">Fatigue Status</span>
+                                <span class="card-value" id="status-fatigue">Normal</span>
+                            </div>
+                            <div class="card-indicator safe"></div>
+                        </div>
+
+                        <div class="status-card glass-panel status-safe" id="card-zone">
+                            <div class="card-icon-wrap safe">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div class="card-body">
+                                <span class="card-label">Zone Status</span>
+                                <span class="card-value" id="status-zone">Safe Zone</span>
+                            </div>
+                            <div class="card-indicator safe"></div>
+                        </div>
+
+                        <div class="status-card glass-panel status-safe" id="card-risk">
+                            <div class="card-icon-wrap safe">
+                                <i class="fas fa-shield-cat text-cyan"></i>
+                            </div>
+                            <div class="card-body">
+                                <span class="card-label">Overall Risk Score</span>
+                                <span class="card-value risk-low" id="status-risk">12 / 100</span>
+                            </div>
+                            <div class="card-indicator safe"></div>
+                        </div>
+                    </section>
+
+                    <!-- MIDDLE ROW -->
+                    <div class="middle-row" style="margin-bottom: 2rem;">
+                        <section class="sensor-section glass-panel" id="sensor-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-microchip text-cyan"></i> Real-Time Sensor Data</h2>
+                                <span class="update-indicator" id="data-update-dot">
+                                    <span class="update-dot"></span> Streaming via ESP8266
+                                </span>
+                            </div>
+                            <div class="sensor-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));">
+                                <div class="sensor-card" id="sensor-distance">
+                                    <div class="sensor-icon-wrap text-cyan">
+                                        <i class="fas fa-arrows-left-right"></i>
+                                    </div>
+                                    <div class="sensor-info">
+                                        <span class="sensor-label">Distance (Ultra)</span>
+                                        <div class="sensor-value-row">
+                                            <span class="sensor-value text-cyan" id="val-distance">120</span>
+                                            <span class="sensor-unit">cm</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sensor-card" id="sensor-tilt">
+                                    <div class="sensor-icon-wrap text-purple">
+                                        <i class="fas fa-compass"></i>
+                                    </div>
+                                    <div class="sensor-info">
+                                        <span class="sensor-label">Tilt Angle</span>
+                                        <div class="sensor-value-row">
+                                            <span class="sensor-value text-purple" id="val-tilt">5.2</span>
+                                            <span class="sensor-unit">deg</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="sensor-card" id="sensor-heartrate">
+                                    <div class="sensor-icon-wrap heartbeat text-red">
+                                        <i class="fas fa-heartbeat"></i>
+                                    </div>
+                                    <div class="sensor-info">
+                                        <span class="sensor-label">Heart Rate</span>
+                                        <div class="sensor-value-row">
+                                            <span class="sensor-value text-red" id="val-heartrate">75</span>
+                                            <span class="sensor-unit">bpm</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="sensor-card" id="sensor-gps" title="GPS Coordinates">
+                                    <div class="sensor-icon-wrap text-green">
+                                        <i class="fas fa-satellite"></i>
+                                    </div>
+                                    <div class="sensor-info">
+                                        <span class="sensor-label">Location</span>
+                                        <div class="sensor-value-row" style="flex-direction: column; align-items:flex-start;">
+                                            <span class="sensor-value text-green" style="font-size: 1rem;" id="val-gps-short">GPS Locked</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="alert-section glass-panel" id="alert-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-bell text-yellow"></i> Dynamic Alerts</h2>
+                                <button class="clear-alerts-btn" onclick="clearAlerts()" title="Clear all alerts">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <div class="alerts-container" id="alerts-container"></div>
+                            <div class="alerts-empty" id="alerts-empty">
+                                <i class="fas fa-check-circle text-green"></i>
+                                <p>No active threats</p>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- BOTTOM ROW -->
+                    <div class="bottom-row" style="margin-bottom: 2rem;">
+                        <section class="graph-section glass-panel" id="graph-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-chart-area text-purple"></i> Sensor Analytics Chart</h2>
+                                <div class="chart-legend-custom">
+                                    <span class="legend-item"><span class="legend-color" style="background: #06b6d4;"></span> Distance</span>
+                                    <span class="legend-item"><span class="legend-color" style="background: #8b5cf6;"></span> Tilt Angle</span>
+                                    <span class="legend-item"><span class="legend-color" style="background: #ef4444;"></span> Heart Rate</span>
+                                </div>
+                            </div>
+                            <div class="chart-container" style="height: 300px;">
+                                <canvas id="sensorChart"></canvas>
+                            </div>
+                        </section>
+
+                        <section class="map-section glass-panel" id="map-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-map-location-dot text-green"></i> Tactical Map</h2>
+                            </div>
+                            <div class="map-container" id="map-container" style="border-radius: 16px;"></div>
+                            <div class="map-info">
+                                <div class="gps-coords">
+                                    <i class="fas fa-location-crosshairs text-cyan"></i>
+                                    <span id="val-gps">Lat: 12.9716, Long: 77.5946</span>
+                                </div>
+                                <span class="zone-tag safe" id="zone-status-text" style="box-shadow: 0 0 10px rgba(0,255,0,0.3)">
+                                    <i class="fas fa-shield-halved"></i> Within Safe Zone
+                                </span>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- CONTROL PANEL -->
+                    <section class="control-section glass-panel" id="control-section">
+                        <div class="section-header">
+                            <h2><i class="fas fa-sliders text-cyan"></i> Control Panel Simulator</h2>
+                            <span class="control-hint">Interact to simulate IoT hardware states</span>
+                        </div>
+                        <div class="controls-grid">
+                            <button class="ctrl-btn ctrl-danger" id="btn-sim-fall" onclick="simulateEvent('fall')">
+                                <i class="fas fa-person-falling-burst"></i>
+                                <span>Simulate Fall</span>
+                            </button>
+                            <button class="ctrl-btn ctrl-warning" id="btn-sim-fatigue" onclick="simulateEvent('fatigue')">
+                                <i class="fas fa-moon"></i>
+                                <span>Simulate Fatigue</span>
+                            </button>
+                            <button class="ctrl-btn ctrl-danger-alt" id="btn-sim-zone" onclick="simulateEvent('zone')">
+                                <i class="fas fa-triangle-exclamation"></i>
+                                <span>Simulate Unsafe Zone</span>
+                            </button>
+                            <button class="ctrl-btn ctrl-success" id="btn-sim-reset" onclick="simulateEvent('reset')">
+                                <i class="fas fa-arrows-rotate"></i>
+                                <span>Reset System Status</span>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+                
+                <!-- 2. OPERATORS VIEW -->
+                <div id="view-operators" class="view-section">
+                    <header class="header glass-panel" style="border-radius: 20px; margin-bottom: 2rem;">
+                        <h1><i class="fas fa-users-viewfinder text-purple"></i> Shift Operators</h1>
+                    </header>
+                    <div class="glass-panel placeholder-content" style="border-radius: 20px;">
+                        <i class="fas fa-hard-hat"></i>
+                        <h2>Operator Management</h2>
+                        <p>A list of active users, their roles, and respective vital summaries will appear here.</p>
+                        <button class="btn-primary" style="margin-top: 2rem; border-radius: 50px; background: var(--color-purple); border:none; padding: 1rem 2rem; color:#fff;" onclick="switchView('view-dashboard')">Back to Dashboard</button>
+                    </div>
+                </div>
+
+                <!-- 3. GEOFENCING VIEW -->
+                <div id="view-geofencing" class="view-section">
+                    <header class="header glass-panel" style="border-radius: 20px; margin-bottom: 2rem;">
+                        <h1><i class="fas fa-map-location-dot text-green"></i> Geofencing Rules</h1>
+                    </header>
+                    <div class="glass-panel placeholder-content" style="border-radius: 20px;">
+                        <i class="fas fa-draw-polygon"></i>
+                        <h2>Restricted Zones config</h2>
+                        <p>Draw boundaries and define automated alarm conditions perfectly tailored to your industrial site.</p>
+                        <button class="btn-primary" style="margin-top: 2rem; border-radius: 50px; background: var(--color-green); border:none; padding: 1rem 2rem; color:#111; font-weight:600;" onclick="switchView('view-dashboard')">Back to Dashboard</button>
+                    </div>
+                </div>
+
+                <!-- 4. HISTORY LOGS VIEW -->
+                <div id="view-history" class="view-section">
+                    <header class="header glass-panel" style="border-radius: 20px; margin-bottom: 2rem;">
+                        <h1><i class="fas fa-clock-rotate-left text-yellow"></i> Action History Logs</h1>
+                    </header>
+                    <div class="glass-panel placeholder-content" style="border-radius: 20px;">
+                        <i class="fas fa-file-contract"></i>
+                        <h2>System Audit & Incident Reports</h2>
+                        <p>All previously triggered algorithms, critical falls, and fatigue alerts are securely archived here.</p>
+                        <button class="btn-primary" style="margin-top: 2rem; border-radius: 50px; background: var(--color-yellow); border:none; padding: 1rem 2rem; color:#111; font-weight:600;" onclick="switchView('view-dashboard')">Back to Dashboard</button>
+                    </div>
+                </div>
+
+                <!-- 5. SETTINGS VIEW -->
+                <div id="view-settings" class="view-section">
+                    <header class="header glass-panel" style="border-radius: 20px; margin-bottom: 2rem;">
+                        <h1><i class="fas fa-sliders text-cyan"></i> Preferences & Admin</h1>
+                    </header>
+                    <div class="glass-panel placeholder-content" style="border-radius: 20px;">
+                        <i class="fas fa-cogs"></i>
+                        <h2>Hardware Setup</h2>
+                        <p>Configure MQTT hosts, WebSocket Ports, and Firebase SDK Integration endpoints.</p>
+                        <button class="btn-primary" style="margin-top: 2rem; border-radius: 50px; background: var(--color-cyan); border:none; padding: 1rem 2rem; color:#111; font-weight:600;" onclick="switchView('view-dashboard')">Back to Dashboard</button>
+                    </div>
+                </div>
+
+                <!-- FOOTER -->
+                <footer class="footer" style="padding: 2rem; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 2rem;">
+                    <p style="color: #64748b; text-align: center;">Smart Safety Helmet Monitoring System &copy; 2026 &mdash; AI Integration Dashboard</p>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <!-- Sockets (Fallback/Backend) -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>

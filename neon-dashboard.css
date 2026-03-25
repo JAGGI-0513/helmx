@@ -1,0 +1,142 @@
+/* Neon Theme & Sidebar Layout for Dashboard */
+
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar Navigation */
+.sidebar {
+    width: 250px;
+    background: rgba(15, 23, 42, 0.95);
+    border-right: 1px solid rgba(6, 182, 212, 0.2);
+    box-shadow: 2px 0 20px rgba(6, 182, 212, 0.1);
+    display: flex;
+    flex-direction: column;
+    padding: 2rem 1rem;
+    position: fixed;
+    height: 100vh;
+    backdrop-filter: blur(15px);
+    z-index: 1000;
+}
+
+.main-content {
+    flex: 1;
+    margin-left: 250px;
+    padding: 1rem;
+    width: calc(100% - 250px);
+}
+
+.sidebar .sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 3rem;
+    text-shadow: 0 0 10px rgba(6, 182, 212, 0.8);
+}
+
+.sidebar .sidebar-logo i {
+    font-size: 2rem;
+    color: #06b6d4;
+    filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.8));
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    color: #94a3b8;
+    text-decoration: none;
+    padding: 1rem;
+    border-radius: 12px;
+    transition: all 0.3s;
+    font-weight: 500;
+}
+
+.sidebar-nav a i {
+    width: 20px;
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+.sidebar-nav a:hover,
+.sidebar-nav a.active {
+    background: rgba(6, 182, 212, 0.1);
+    color: #06b6d4;
+    box-shadow: inset 3px 0 0 #06b6d4;
+    text-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+}
+
+.logout-link {
+    margin-top: auto;
+    color: #ef4444 !important;
+}
+
+.logout-link:hover {
+    background: rgba(239, 68, 68, 0.1) !important;
+    box-shadow: inset 3px 0 0 #ef4444 !important;
+    text-shadow: 0 0 8px rgba(239, 68, 68, 0.5) !important;
+}
+
+/* Neon Highlights on Cards */
+.glass-panel {
+    border: 1px solid rgba(6, 182, 212, 0.15);
+    background: rgba(15, 23, 42, 0.7);
+}
+
+.glass-panel:hover {
+    box-shadow: 0 0 20px rgba(6, 182, 212, 0.15);
+    border-color: rgba(6, 182, 212, 0.4);
+}
+
+.status-card {
+    transition: all 0.4s ease;
+}
+
+/* Color Coding & Blinking Alerts */
+.status-danger {
+    box-shadow: 0 0 25px rgba(239, 68, 68, 0.3) !important;
+    border-color: rgba(239, 68, 68, 0.8) !important;
+    animation: dangerBlink 1.5s infinite;
+}
+
+.status-warning {
+    box-shadow: 0 0 25px rgba(245, 158, 11, 0.2) !important;
+    border-color: rgba(245, 158, 11, 0.7) !important;
+}
+
+.status-safe {
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.1) !important;
+    border-color: rgba(34, 197, 94, 0.3) !important;
+}
+
+/* Risk Score Dynamic Colors */
+.risk-high { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.8); }
+.risk-med { color: #f59e0b; text-shadow: 0 0 10px rgba(245, 158, 11, 0.8); }
+.risk-low { color: #22c55e; text-shadow: 0 0 10px rgba(34, 197, 94, 0.8); }
+
+@keyframes dangerBlink {
+    0% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.2); }
+    50% { box-shadow: 0 0 35px rgba(239, 68, 68, 0.6); }
+    100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.2); }
+}
+
+@media (max-width: 1024px) {
+    .sidebar { width: 80px; padding: 2rem 0.5rem; }
+    .sidebar .sidebar-logo span, .sidebar-nav a span { display: none; }
+    .main-content { margin-left: 80px; width: calc(100% - 80px); }
+}
+
+@media (max-width: 640px) {
+    .sidebar { display: none; } /* Could add a hamburger menu logically */
+    .main-content { margin-left: 0; width: 100%; padding: 0.5rem; }
+}
